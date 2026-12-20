@@ -1,0 +1,28 @@
+# Python
+backend/.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.db
+*.sqlite
+*.sqlite3
+backend/.env
+
+# Node / Expo / React Native
+mobile/node_modules/
+mobile/.expo/
+mobile/.expo_tmp/
+mobile/.expo_export_test/
+mobile/dist/
+mobile/android/
+mobile/ios/
+*.jks
+*.p8
+*.p12
+*.key
+*.mobileprovision
+*.orig.*
+
+# OS / Editor
+.DS_Store
+Thumbs.db

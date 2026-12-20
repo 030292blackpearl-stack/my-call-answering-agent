@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: call-answering-agent
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: AI_PROVIDER
+        value: auto
+      - key: TELEPHONY_PROVIDER
+        value: exotel
+      - key: PUBLIC_BASE_URL
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: OPENAI_API_KEY
+        sync: false

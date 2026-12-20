@@ -1,0 +1,24 @@
+{
+  "expo": {
+    "name": "CallAnsweringAgent",
+    "slug": "call-answering-agent",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.padam.callansweringagent"
+    },
+    "android": {
+      "package": "com.padam.callansweringagent",
+      "permissions": [
+        "android.permission.INTERNET",
+        "android.permission.CALL_PHONE",
+        "android.permission.READ_PHONE_STATE"
+      ]
+    },
+    "plugins": [
+      "expo-asset"
+    ]
+  }
+}

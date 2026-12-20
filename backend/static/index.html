@@ -1,0 +1,292 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Equal AI Clone — Call Answering Agent Console</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-dot"></div>
+        <div>
+          <h1>CallAnsweringAgent</h1>
+          <p class="subtitle">Reverse-Engineered Equal AI Console &amp; Live Call Simulator</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <span id="wsBadge" class="pill pill-muted">Connecting...</span>
+        <span id="aiBadge" class="pill pill-green">AI: Loading...</span>
+        <select id="quickLangSelect" class="btn btn-secondary" title="Active Conversation Language">
+          <option value="Hinglish">Lang: Hinglish</option>
+          <option value="English">Lang: English</option>
+          <option value="Hindi">Lang: Hindi (हिन्दी)</option>
+        </select>
+        <button id="toggleVoiceBtn" class="btn btn-secondary" title="Enable browser Text-to-Speech & Mic">
+          Voice TTS: ON
+        </button>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-tab="live">Live Call &amp; Simulator</button>
+      <button class="tab" data-tab="history">Call History</button>
+      <button class="tab" data-tab="forwarding">Carrier Forwarding (MMI)</button>
+      <button class="tab" data-tab="settings">Assistant Settings</button>
+    </nav>
+
+    <!-- TAB 1: LIVE CALL & SIMULATOR -->
+    <main id="tab-live" class="tab-panel active">
+      <div class="grid-two">
+        <!-- Left: Simulator Controls -->
+        <section class="card">
+          <h2>Simulate Incoming Call</h2>
+          <p class="muted">Test how your AI handles unanswered or declined calls before linking Exotel/Plivo.</p>
+
+          <div class="form-row">
+            <label for="simCallerNumber">Caller Number</label>
+            <input id="simCallerNumber" type="text" value="+919811122334" />
+          </div>
+
+          <div class="form-row">
+            <label for="simTrigger">Interception Trigger (CCF State)</label>
+            <select id="simTrigger">
+              <option value="no_answer">Unable to Pick Up (*61* No Answer)</option>
+              <option value="busy_declined">Asked AI to Attend (*67* Declined/Busy)</option>
+              <option value="unreachable">Phone Unreachable (*62* Off/No Signal)</option>
+              <option value="manual_delegate">Manual Delegate to AI</option>
+            </select>
+          </div>
+
+          <button id="startSimCallBtn" class="btn btn-primary btn-full">
+            Start Incoming Call &amp; Answer with AI
+          </button>
+
+          <div class="divider"></div>
+          <h3>1-Click Caller Test Personas</h3>
+          <div class="preset-grid">
+            <button class="btn btn-chip persona-btn" data-num="+919820011223" data-text="Hi, I am Ramesh from Amazon Delivery. I have a parcel at your gate.">
+              Delivery (English)
+            </button>
+            <button class="btn btn-chip persona-btn" data-num="+919900112233" data-text="Bhai main Rohit bol raha hoon, aaj shaam 7 baje cricket khelne chalna hai, confirm karna tha.">
+              Friend (Hinglish)
+            </button>
+            <button class="btn btn-chip persona-btn" data-num="+919811223344" data-text="नमस्ते, मैं डॉ. वर्मा के क्लिनिक से बोल रही हूँ, कल सुबह 11 बजे आपकी अपॉइंटमेंट कन्फर्म करनी थी।">
+              Clinic (Hindi)
+            </button>
+            <button class="btn btn-chip persona-btn" data-num="+911408889990" data-text="Hello sir, calling about a pre-approved personal loan and lifetime free credit card.">
+              Spam / Telemarketer
+            </button>
+          </div>
+        </section>
+
+        <!-- Right: Active Equal AI Live Screen -->
+        <section class="card live-screen">
+          <div class="live-header">
+            <div>
+              <span id="liveStatusPill" class="pill pill-muted">No Active Call</span>
+              <h2 id="liveCallerTitle">Waiting for a call...</h2>
+              <p id="liveCallerMeta" class="muted">Start a simulated call or forward a real PSTN call via Exotel/Plivo.</p>
+            </div>
+            <div class="live-controls">
+              <button id="takeoverBtn" class="btn btn-warning" disabled>Take Over Call</button>
+              <button id="endCallBtn" class="btn btn-danger" disabled>End Call</button>
+            </div>
+          </div>
+
+          <!-- Equal AI "Green Card" Intent Banner -->
+          <div id="greenCard" class="green-card">
+            <div class="green-card-top">
+              <span id="greenCardCategory" class="category-badge">Unknown</span>
+              <span class="green-card-label">WHAT CALLER TOLD YOUR AI</span>
+            </div>
+            <div id="greenCardHeadline" class="green-card-headline">
+              Start a call to see who called and their specific purpose.
+            </div>
+            <div id="greenCardPurpose" class="muted" style="margin-top:4px;font-size:0.84rem;"></div>
+          </div>
+
+          <!-- Live Transcript Feed -->
+          <div id="transcriptBox" class="transcript-box">
+            <div class="empty-state">Transcript bubbles appear here in real time as the caller and AI speak.</div>
+          </div>
+
+          <!-- Quick Replies (Owner -> AI Mid-Call) -->
+          <div class="quick-replies-section">
+            <div class="section-label">Quick Replies (AI speaks to caller right away)</div>
+            <div id="quickRepliesRow" class="quick-replies-row"></div>
+          </div>
+
+          <!-- Utterance / Prompt Input -->
+          <div class="composer">
+            <select id="speakerMode" class="speaker-select">
+              <option value="caller">Speak as Caller</option>
+              <option value="instruction">Send Instruction to AI</option>
+              <option value="owner">Speak as Owner (Takeover)</option>
+            </select>
+            <input id="utteranceInput" type="text" placeholder="Type what the caller says (or click Mic)..." disabled />
+            <button id="micBtn" class="btn btn-secondary" disabled title="Use Browser Microphone">Mic</button>
+            <button id="sendUtteranceBtn" class="btn btn-primary" disabled>Send</button>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <!-- TAB 2: CALL HISTORY -->
+    <main id="tab-history" class="tab-panel">
+      <section class="card">
+        <div class="row-between">
+          <h2>Screened Call History</h2>
+          <button id="refreshHistoryBtn" class="btn btn-secondary">Refresh</button>
+        </div>
+        <div id="historyList" class="history-list"></div>
+      </section>
+    </main>
+
+    <!-- TAB 3: CARRIER FORWARDING (MMI) -->
+    <main id="tab-forwarding" class="tab-panel">
+      <section class="card">
+        <h2>Carrier Conditional Call Forwarding (MMI Setup)</h2>
+        <p class="muted">
+          This is how Equal AI intercepts cellular calls without OS call-audio restrictions: your telecom operator
+          forwards unanswered, declined, or unreachable calls to your cloud telephony number.
+        </p>
+
+        <div class="grid-three">
+          <div class="form-row">
+            <label for="mmiCarrier">Telecom Carrier</label>
+            <select id="mmiCarrier">
+              <option value="jio">Reliance Jio</option>
+              <option value="airtel">Bharti Airtel</option>
+              <option value="vi">Vi (Vodafone Idea)</option>
+              <option value="bsnl">BSNL</option>
+              <option value="generic">Other GSM Carrier</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="mmiVirtualNumber">AI Cloud DID Number (Exotel/Plivo)</label>
+            <input id="mmiVirtualNumber" type="text" />
+          </div>
+          <div class="form-row">
+            <label for="mmiRingTimeout">Ring Timeout Before AI Picks Up (sec)</label>
+            <input id="mmiRingTimeout" type="number" min="5" max="30" value="15" />
+          </div>
+        </div>
+        <button id="refreshMmiBtn" class="btn btn-primary">Generate Carrier MMI Codes</button>
+
+        <div id="mmiCodesContainer" class="mmi-list"></div>
+
+        <div class="danger-box">
+          <div>
+            <strong>Important Uninstall Warning:</strong> Because forwarding lives in your carrier network, always dial
+            <code id="mmiDeactivateCode">##002#</code> before removing the app.
+          </div>
+          <button id="copyDeactivateBtn" class="btn btn-danger">Copy ##002#</button>
+        </div>
+
+        <div class="grid-two checklists">
+          <div class="subcard">
+            <h3>iOS Setup Checklist</h3>
+            <ul id="iosChecklist"></ul>
+          </div>
+          <div class="subcard">
+            <h3>Android Setup Checklist</h3>
+            <ul id="androidChecklist"></ul>
+          </div>
+        </div>
+
+        <div class="subcard" style="margin-top:16px;">
+          <h3>How to Use on Your Mobile Device (Step-by-Step)</h3>
+          <ol class="muted" style="padding-left:20px;margin:0;">
+            <li><strong>Run Backend &amp; Expose Publicly:</strong> Keep the FastAPI server running and expose port 8000 with <code>ngrok http 8000</code> (or deploy to a cloud VPS). Set <code>PUBLIC_BASE_URL</code> in <code>backend/.env</code>.</li>
+            <li><strong>Connect Mobile App (Expo Go):</strong> Run <code>npm.cmd install</code> and <code>npx expo start</code> in <code>mobile/</code>, scan the QR code with Expo Go on your phone, and enter your PC LAN IP (or ngrok URL) in the app's <strong>Settings</strong> tab.</li>
+            <li><strong>Connect Real Phone Number (India):</strong> Buy an Exotel/Plivo DID virtual number, paste your public webhook URL (<code>/webhooks/exotel/incoming</code> or <code>/webhooks/plivo/answer</code>) into their dashboard, and put that DID into <strong>Cloud Virtual Number</strong> above.</li>
+            <li><strong>Activate Forwarding on Your SIM:</strong> Dial the generated <code>*61*</code>, <code>*67*</code>, and <code>*62*</code> codes on your mobile phone. Whenever you don't pick up or tap Decline, your AI answers in English/Hindi/Hinglish and reports the caller's exact purpose to your phone!</li>
+          </ol>
+        </div>
+      </section>
+    </main>
+
+    <!-- TAB 4: ASSISTANT SETTINGS -->
+    <main id="tab-settings" class="tab-panel">
+      <section class="card">
+        <h2>AI Persona &amp; Callback Settings</h2>
+        <div class="grid-two">
+          <div class="form-row">
+            <label for="setOwnerName">Your Name (spoken to callers)</label>
+            <input id="setOwnerName" type="text" />
+          </div>
+          <div class="form-row">
+            <label for="setOwnerPhone">Your Mobile Number (for Takeover Transfer)</label>
+            <input id="setOwnerPhone" type="text" />
+          </div>
+          <div class="form-row">
+            <label for="setCallbackEta">Callback ETA Phrase</label>
+            <input id="setCallbackEta" type="text" placeholder="sometime / 15 minutes" />
+          </div>
+          <div class="form-row">
+            <label for="setLanguage">Primary Language</label>
+            <select id="setLanguage">
+              <option value="Hinglish">Hinglish (Hindi + English)</option>
+              <option value="English">English</option>
+              <option value="Hindi">Hindi (हिन्दी)</option>
+            </select>
+          </div>
+          <div class="form-row checkbox-row">
+            <input id="setAutoDetectLanguage" type="checkbox" />
+            <label for="setAutoDetectLanguage">Auto-switch between English / Hindi / Hinglish based on caller's speech</label>
+          </div>
+          <div class="form-row">
+            <label for="setTelephony">Cloud Telephony Provider</label>
+            <select id="setTelephony">
+              <option value="exotel">Exotel (India Voicebot Applet)</option>
+              <option value="plivo">Plivo (Stream XML)</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="setVirtualNum">Cloud Virtual Number (DID)</label>
+            <input id="setVirtualNum" type="text" />
+          </div>
+          <div class="form-row">
+            <label for="setAiProvider">AI Provider</label>
+            <select id="setAiProvider">
+              <option value="auto">Auto (Gemini -> OpenAI -> Offline)</option>
+              <option value="gemini">Google Gemini</option>
+              <option value="openai">OpenAI</option>
+              <option value="local">Offline Fallback Only</option>
+            </select>
+          </div>
+          <div class="form-row">
+            <label for="setGeminiKey">Gemini API Key</label>
+            <input id="setGeminiKey" type="password" placeholder="AIza..." />
+          </div>
+          <div class="form-row">
+            <label for="setOpenaiKey">OpenAI API Key (Optional)</label>
+            <input id="setOpenaiKey" type="password" placeholder="sk-..." />
+          </div>
+        </div>
+
+        <div class="form-row">
+          <label for="setCustomGreeting">Custom Opening Greeting (leave blank for standard callback message)</label>
+          <textarea id="setCustomGreeting" rows="2" placeholder="Blank = Hi, {name} is not able to attend your call right now and will call you back in {eta}..."></textarea>
+        </div>
+
+        <div class="form-row checkbox-row">
+          <input id="setAutoHangupSpam" type="checkbox" />
+          <label for="setAutoHangupSpam">Automatically politely disconnect detected Spam / Telemarketing calls</label>
+        </div>
+
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;">
+          <button id="saveSettingsBtn" class="btn btn-primary">Save Settings</button>
+          <button id="verifyAiKeyBtn" class="btn btn-secondary">Verify API Key</button>
+          <span id="saveSettingsStatus" class="muted"></span>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
