@@ -2,8 +2,10 @@ services:
   - type: web
     name: call-answering-agent
     runtime: docker
-    rootDir: backend
+    rootDir: ./backend
     dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
     plan: free
     envVars:
       - key: AI_PROVIDER

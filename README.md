@@ -29,6 +29,11 @@ Open `http://localhost:8000` in your browser to test live AI call answering, voi
 Optional `.env` configuration:
 Copy `backend/.env.example` to `backend/.env` and set `GEMINI_API_KEY` or `OPENAI_API_KEY`, plus `EXOTEL_*` or `PLIVO_*` credentials when connecting a live Indian DID phone number.
 
+### 1-Click Cloud Deploy (24/7 Without PC)
+
+Deploy `backend/` to Render using your GitHub account:
+- https://render.com/deploy?repo=https://github.com/030292blackpearl-stack/my-call-answering-agent
+
 ---
 
 ## Running Backend Tests
