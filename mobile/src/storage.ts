@@ -27,7 +27,7 @@ export const DEFAULT_LOCAL_SETTINGS: AgentSettings = {
     "Tell them I am in a meeting right now",
   ],
   carrier: "jio",
-  virtual_number: "+918047000000",
+  virtual_number: "",
   telephony_provider: "exotel",
   ring_timeout_seconds: 15,
   ai_provider: "auto",
@@ -39,7 +39,11 @@ export async function loadLocalSettings(): Promise<AgentSettings> {
   const raw = await AsyncStorage.getItem(KEYS.SETTINGS);
   if (!raw) return DEFAULT_LOCAL_SETTINGS;
   try {
-    return { ...DEFAULT_LOCAL_SETTINGS, ...JSON.parse(raw) };
+    const parsed = { ...DEFAULT_LOCAL_SETTINGS, ...JSON.parse(raw) };
+    if (parsed.virtual_number === "+918047000000") {
+      parsed.virtual_number = "";
+    }
+    return parsed;
   } catch {
     return DEFAULT_LOCAL_SETTINGS;
   }

@@ -25,7 +25,7 @@ import {
   SupportedLanguage,
   toWebSocketUrl,
 } from "./src/api";
-import { buildLocalMmiConfig } from "./src/mmi";
+import { buildLocalMmiConfig, isValidForwardingNumber } from "./src/mmi";
 import {
   buildOnDeviceGreeting,
   runOnDeviceAiTurn,
@@ -630,7 +630,48 @@ function MainApp() {
         {tab === "forwarding" && (
           <View>
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>1. Choose Your SIM Carrier ({mmi.carrier_name})</Text>
+              <Text style={styles.cardTitle}>Reset / Turn Off Forwarding Anytime</Text>
+              <Text style={styles.muted}>
+                If declined calls say "number you called is invalid", dial ##002# immediately to restore normal calling.
+              </Text>
+              <TouchableOpacity
+                style={[styles.actionBtn, styles.endBtn, { marginTop: 10 }]}
+                onPress={() => dialUri(mmi.deactivate_all_tel_uri)}
+              >
+                <Text style={styles.actionBtnText}>
+                  Turn Off Call Forwarding Now ({mmi.deactivate_all_code})
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={styles.card}>
+              <Text style={styles.cardTitle}>1. Enter Your Active Exotel / Plivo Virtual Number</Text>
+              <Text style={styles.muted}>
+                Real SIM call forwarding requires an active cloud DID number from Exotel or Plivo linked to your 24/7
+                cloud backend URL (see API &amp; Setup). Do not forward to an unconfigured number.
+              </Text>
+              <TextInput
+                style={[styles.input, { marginTop: 8 }]}
+                value={settings.virtual_number}
+                onChangeText={async (v) => {
+                  const next = { ...settings, virtual_number: v };
+                  setSettings(next);
+                  await saveLocalSettings(next);
+                  setMmi(buildLocalMmiConfig(next.carrier, v, next.ring_timeout_seconds));
+                }}
+                placeholder="+91XXXXXXXXXX (from Exotel / Plivo)"
+                placeholderTextColor="#6e8396"
+                keyboardType="phone-pad"
+              />
+              {!isValidForwardingNumber(settings.virtual_number) && (
+                <Text style={{ color: "#fbbf24", fontSize: 12, marginTop: 6 }}>
+                  Enter a valid Exotel/Plivo DID number above before activating forwarding codes.
+                </Text>
+              )}
+
+              <Text style={[styles.cardTitle, { marginTop: 14 }]}>
+                2. Choose Your SIM Carrier ({mmi.carrier_name})
+              </Text>
               <View style={styles.chipWrap}>
                 {CARRIERS.map((c) => (
                   <TouchableOpacity
@@ -655,23 +696,30 @@ function MainApp() {
                     <Text style={styles.muted}>{item.description}</Text>
                     <Text style={styles.codeText}>{item.code}</Text>
                   </View>
-                  <TouchableOpacity style={styles.sendBtn} onPress={() => dialUri(item.tel_uri)}>
+                  <TouchableOpacity
+                    style={[
+                      styles.sendBtn,
+                      !isValidForwardingNumber(settings.virtual_number) && styles.disabledBtn,
+                    ]}
+                    onPress={() => {
+                      if (!isValidForwardingNumber(settings.virtual_number)) {
+                        Alert.alert(
+                          "Virtual Number Required",
+                          "First deploy the backend to Render/cloud, get an active virtual phone number from Exotel or Plivo, and enter it above."
+                        );
+                        return;
+                      }
+                      dialUri(item.tel_uri);
+                    }}
+                  >
                     <Text style={styles.actionBtnDarkText}>Activate</Text>
                   </TouchableOpacity>
                 </View>
               ))}
-              <TouchableOpacity
-                style={[styles.actionBtn, styles.endBtn, { marginTop: 12 }]}
-                onPress={() => dialUri(mmi.deactivate_all_tel_uri)}
-              >
-                <Text style={styles.actionBtnText}>
-                  Deactivate All Forwarding ({mmi.deactivate_all_code})
-                </Text>
-              </TouchableOpacity>
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.cardTitle}>2. Phone Setup Checklist</Text>
+              <Text style={styles.cardTitle}>3. Phone Setup Checklist</Text>
               {(Platform.OS === "ios" ? mmi.ios_checklist : mmi.android_checklist).map((step, i) => (
                 <Text key={i} style={[styles.muted, { marginTop: 6 }]}>
                   {i + 1}. {step}

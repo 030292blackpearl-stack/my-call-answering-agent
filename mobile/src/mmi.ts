@@ -23,6 +23,11 @@ const CARRIERS: Record<string, { name: string; note: string }> = {
   },
 };
 
+export function isValidForwardingNumber(virtualNumber: string): boolean {
+  const cleaned = virtualNumber.replace(/[^\d+]/g, "");
+  return cleaned.length >= 10 && cleaned !== "+918047000000";
+}
+
 export function buildLocalMmiConfig(
   carrierId: string,
   virtualNumber: string,
@@ -30,7 +35,7 @@ export function buildLocalMmiConfig(
 ): MMIConfigResponse {
   const cid = CARRIERS[carrierId] ? carrierId : "generic";
   const meta = CARRIERS[cid];
-  const cleaned = virtualNumber.replace(/[^\d+]/g, "") || "+918047000000";
+  const cleaned = virtualNumber.replace(/[^\d+]/g, "") || "<YOUR_EXOTEL_OR_PLIVO_NUMBER>";
 
   const noAnswer = `*61*${cleaned}**${ringTimeoutSeconds}#`;
   const busy = `*67*${cleaned}#`;
