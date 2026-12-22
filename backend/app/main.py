@@ -37,6 +37,17 @@ from .telephony.plivo import build_plivo_answer_xml, build_plivo_transfer_xml
 STATIC_DIR = Path(__file__).resolve().parent.parent / "static"
 
 
+def _resolve_ws_base(request: Request) -> str:
+    """Resolve public wss:// base URL from PUBLIC_BASE_URL or incoming reverse-proxy headers."""
+    configured = config.public_base_url.strip()
+    if configured and "localhost" not in configured and "127.0.0.1" not in configured:
+        return configured.replace("https://", "wss://").replace("http://", "ws://")
+    proto = request.headers.get("x-forwarded-proto") or request.url.scheme or "http"
+    host = request.headers.get("x-forwarded-host") or request.headers.get("host") or request.url.netloc
+    ws_proto = "wss" if proto.split(",")[0].strip().lower() == "https" else "ws"
+    return f"{ws_proto}://{host}"
+
+
 def create_app(db_path: Optional[str] = None) -> FastAPI:
     """Create and configure the FastAPI application (supports isolated test DB paths)."""
     db = Database(db_path=db_path)
@@ -221,7 +232,7 @@ def create_app(db_path: Optional[str] = None) -> FastAPI:
                 pass
         caller = params.get("From") or params.get("CallFrom") or "Unknown"
         call_sid = params.get("CallSid") or params.get("call_sid") or ""
-        ws_base = config.public_base_url.replace("https://", "wss://").replace("http://", "ws://")
+        ws_base = _resolve_ws_base(request)
         return build_exotel_voicebot_response(
             wss_url=f"{ws_base}/ws/telephony/exotel?sample-rate=8000",
             custom_params={"caller": caller, "call_sid": call_sid},
@@ -307,7 +318,7 @@ def create_app(db_path: Optional[str] = None) -> FastAPI:
             provider="plivo",
             external_call_sid=call_uuid,
         )
-        ws_base = config.public_base_url.replace("https://", "wss://").replace("http://", "ws://")
+        ws_base = _resolve_ws_base(request)
         xml = build_plivo_answer_xml(
             wss_stream_url=f"{ws_base}/ws/telephony/plivo?call_id={call.id}",
             opening_greeting=greeting or build_opening_greeting(settings),

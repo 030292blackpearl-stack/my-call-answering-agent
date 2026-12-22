@@ -72,9 +72,11 @@ export async function loadRunConfig(defaultCloudUrl: string): Promise<{ mode: Ap
     AsyncStorage.getItem(KEYS.RUN_MODE),
     AsyncStorage.getItem(KEYS.CLOUD_URL),
   ]);
+  const resolvedUrl =
+    !cloudUrl || cloudUrl.includes("your-app.onrender.com") ? defaultCloudUrl : cloudUrl;
   return {
-    mode: mode === "cloud" ? "cloud" : "standalone",
-    cloudUrl: cloudUrl || defaultCloudUrl,
+    mode: mode === "standalone" ? "standalone" : "cloud",
+    cloudUrl: resolvedUrl,
   };
 }
 

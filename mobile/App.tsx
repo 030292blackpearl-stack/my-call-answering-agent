@@ -59,7 +59,7 @@ const CARRIERS: { id: string; label: string }[] = [
   { id: "generic", label: "Other" },
 ];
 
-const DEFAULT_CLOUD_URL = "https://your-app.onrender.com";
+const DEFAULT_CLOUD_URL = "https://call-answering-agent.onrender.com";
 
 export default function App() {
   return (
@@ -73,7 +73,7 @@ function MainApp() {
   const insets = useSafeAreaInsets();
   const topOffset = insets.top > 0 ? 0 : Platform.OS === "android" ? Math.max(RNStatusBar.currentHeight || 28, 28) : 0;
   const [tab, setTab] = useState<TabKey>("live");
-  const [runMode, setRunMode] = useState<AppRunMode>("standalone");
+  const [runMode, setRunMode] = useState<AppRunMode>("cloud");
   const [cloudUrl, setCloudUrl] = useState<string>(DEFAULT_CLOUD_URL);
   const [wsConnected, setWsConnected] = useState<boolean>(false);
   const [voiceOn, setVoiceOn] = useState<boolean>(true);
@@ -122,11 +122,18 @@ function MainApp() {
           apiRequest<AgentSettings>(runCfg.cloudUrl, "/api/settings"),
           apiRequest<CallRecord[]>(runCfg.cloudUrl, "/api/calls?limit=30"),
         ]);
-        setSettings(s);
+        const merged: AgentSettings = {
+          ...localS,
+          ...s,
+          gemini_api_key: s.gemini_api_key || localS.gemini_api_key,
+          openai_api_key: s.openai_api_key || localS.openai_api_key,
+          virtual_number: s.virtual_number === "+918047000000" ? localS.virtual_number : s.virtual_number || localS.virtual_number,
+        };
+        setSettings(merged);
         setCalls(c);
         const live = c.find((item) => item.status === "active_ai" || item.status === "taken_over") || c[0] || null;
         setActiveCall(live);
-        setMmi(buildLocalMmiConfig(s.carrier, s.virtual_number, s.ring_timeout_seconds));
+        setMmi(buildLocalMmiConfig(merged.carrier, merged.virtual_number, merged.ring_timeout_seconds));
       } catch {
         // Fall back gracefully to local on-device storage
       }
